@@ -81,10 +81,10 @@ Question: {question}
 Answer:"""
 
         response = self.llm.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model=os.getenv("OPENAI_MODEL", "gpt-6-luna"),
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.7,
-            max_tokens=200
+            reasoning_effort="none",
+            max_completion_tokens=200
         )
 
         return response.choices[0].message.content

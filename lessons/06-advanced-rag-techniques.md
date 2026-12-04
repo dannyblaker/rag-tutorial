@@ -383,9 +383,9 @@ Original question: {query}
 Variations (one per line):"""
         
         response = self.llm.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-6-luna",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.7
+            reasoning_effort="none"
         )
         
         # Parse variations
@@ -440,9 +440,9 @@ Original question: {query}
 Sub-questions (one per line):"""
         
         response = self.llm.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-6-luna",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.3
+            reasoning_effort="none"
         )
         
         sub_queries = response.choices[0].message.content.strip().split('\n')
@@ -511,9 +511,9 @@ Filters: [field1=value1, field2=value2, ...]
 Response:"""
         
         response = self.llm.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-6-luna",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0
+            reasoning_effort="none"
         )
         
         # Parse response
@@ -591,10 +591,10 @@ Document:
 Relevant excerpts:"""
             
             response = self.llm.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="gpt-6-luna",
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0,
-                max_tokens=500
+                max_completion_tokens=500,
+                reasoning_effort="none"
             )
             
             compressed_doc = response.choices[0].message.content.strip()

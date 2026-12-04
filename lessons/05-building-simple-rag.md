@@ -40,8 +40,8 @@ load_dotenv()
 class Config:
     # LLM Settings
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-    LLM_MODEL = "gpt-3.5-turbo"
-    LLM_TEMPERATURE = 0.7
+    LLM_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
+    REASONING_EFFORT = "none"
     MAX_TOKENS = 500
     
     # Embedding Settings
@@ -328,8 +328,8 @@ Answer:"""
                     {"role": "system", "content": "You are a helpful assistant that answers questions based on provided context."},
                     {"role": "user", "content": prompt}
                 ],
-                temperature=self.config.LLM_TEMPERATURE,
-                max_tokens=self.config.MAX_TOKENS
+                reasoning_effort=self.config.REASONING_EFFORT,
+                max_completion_tokens=self.config.MAX_TOKENS
             )
             
             return response.choices[0].message.content
