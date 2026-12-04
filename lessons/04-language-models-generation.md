@@ -11,8 +11,8 @@ A **Large Language Model (LLM)** is a neural network trained to:
 - Complete tasks (summarization, Q&A, translation, etc.)
 
 **Popular LLMs:**
-- OpenAI: GPT-4, GPT-3.5
-- Anthropic: Claude 3 (Opus, Sonnet, Haiku)
+- OpenAI: GPT-6.2 Astra, GPT-6.2 Sol, GPT-6 Luna
+- Anthropic: Claude Opus 5.5, Sonnet 5.5, Haiku 5.5
 - Google: Gemini, PaLM
 - Meta: Llama 2, Llama 3
 - Mistral: Mistral 7B, Mixtral
@@ -67,9 +67,9 @@ Output:
 ```
 
 **Context Window**: Maximum input + output length
-- GPT-3.5: 16K tokens (~12,000 words)
-- GPT-4: 128K tokens (~96,000 words)
-- Claude 3: 200K tokens (~150,000 words)
+- GPT-6 Luna: 1,050,000 tokens
+- GPT-6.2 Sol: 1,050,000 tokens
+- Claude Opus 5.5, Sonnet 5.5, Haiku 5.5: 1M tokens
 
 **Temperature**: Controls randomness (0 = deterministic, 1 = creative)
 
@@ -221,28 +221,31 @@ Answer:
 
 | Factor | Consideration |
 |--------|--------------|
-| **Quality** | GPT-4, Claude 3 Opus (best but expensive) |
-| **Speed** | GPT-3.5, Claude 3 Haiku (fast, cheaper) |
+| **Quality** | GPT-6.2 Astra, Claude Opus 5.5 (best but expensive) |
+| **Speed** | GPT-6 Luna, Claude Haiku 5.5 (fast, cheaper) |
 | **Cost** | Open-source models (free but need hosting) |
-| **Context Length** | Claude 3 (200K), GPT-4 (128K) for long docs |
+| **Context Length** | GPT-6 and Claude 5.5 models (about 1M tokens) for long docs |
 | **Privacy** | Self-hosted models for sensitive data |
 
 ### Cost Comparison (Approximate)
 
 | Model | Input (per 1M tokens) | Output (per 1M tokens) |
 |-------|----------------------|------------------------|
-| GPT-4 Turbo | $10 | $30 |
-| GPT-3.5 Turbo | $0.50 | $1.50 |
-| Claude 3 Opus | $15 | $75 |
-| Claude 3 Sonnet | $3 | $15 |
-| Claude 3 Haiku | $0.25 | $1.25 |
+| GPT-6.2 Astra | $8 | $40 |
+| GPT-6.2 Sol | $2 | $10 |
+| GPT-6 Luna | $0.10 | $0.50 |
+| Claude Opus 5.5 | $4 | $20 |
+| Claude Sonnet 5.5 | $2 | $10 |
+| Claude Haiku 5.5* | $0.10 | $0.50 |
 | Llama 3 (hosted) | Free | Free (hosting costs) |
+
+\*For prompts up to 100K tokens; $0.50 / $2.50 beyond that.
 
 ### Recommendations
 
-**For learning**: GPT-3.5 Turbo (cheap, good quality)  
-**For production**: Claude 3 Sonnet or GPT-4 Turbo  
-**For high volume**: GPT-3.5 or self-hosted Llama 3  
+**For learning**: GPT-6 Luna (low cost)  
+**For production**: Claude Sonnet 5.5 or GPT-6.2 Sol  
+**For high volume**: GPT-6 Luna or self-hosted Llama 3  
 **For sensitive data**: Self-hosted models (Llama, Mistral)  
 
 ## Using LLMs with Python
@@ -256,13 +259,13 @@ client = OpenAI(api_key="your-api-key")
 
 def generate_response(prompt: str) -> str:
     response = client.chat.completions.create(
-        model="gpt-3.5-turbo",
+        model="gpt-6-luna",
         messages=[
             {"role": "system", "content": "You are a helpful assistant."},
             {"role": "user", "content": prompt}
         ],
-        temperature=0.7,
-        max_tokens=500
+        max_completion_tokens=500,
+        reasoning_effort="none"
     )
     return response.choices[0].message.content
 
@@ -280,14 +283,20 @@ from anthropic import Anthropic
 client = Anthropic(api_key="your-api-key")
 
 def generate_response(prompt: str) -> str:
-    message = client.messages.create(
-        model="claude-3-sonnet-20240229",
-        max_tokens=500,
+    message = client.beta.messages.create(
+        model="claude-opus-5-5",
+        max_tokens=16000,  # includes the model's thinking
         messages=[
             {"role": "user", "content": prompt}
-        ]
+        ],
+        # If the model declines a request, retry on a fallback model
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default"
     )
-    return message.content[0].text
+    if message.stop_reason == "refusal":
+        return "The model declined to answer."
+    # The response can contain thinking blocks, so pick out the text
+    return "".join(b.text for b in message.content if b.type == "text")
 
 # Usage
 prompt = "Explain RAG in one sentence."
@@ -366,12 +375,12 @@ Answer:
         
         # Generate response
         response = self.llm.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-6-luna",
             messages=[
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.7
+            reasoning_effort="none"
         )
         
         return response.choices[0].message.content
@@ -442,7 +451,7 @@ Question: {question}
 **Problem**: LLM makes up information
 
 **Solutions**:
-- Lower temperature (e.g., 0.3 instead of 0.7)
+- Lower temperature (e.g., 0.3 instead of 0.7), if your model supports setting it
 - Add explicit constraints
 - Request source citations
 - Post-process: verify claims against sources
@@ -500,7 +509,7 @@ context = summarize_docs(retrieved_docs)
 
 3. **Use model with larger context**
 ```python
-# Use GPT-4 (128K) or Claude 3 (200K) instead of GPT-3.5 (16K)
+# e.g. GPT-6 Luna accepts 1,050,000 tokens; check the limit of the model you use
 ```
 
 ## Advanced Generation Techniques
@@ -512,9 +521,10 @@ Show responses as they're generated:
 ```python
 def stream_response(prompt: str):
     stream = client.chat.completions.create(
-        model="gpt-3.5-turbo",
+        model="gpt-6-luna",
         messages=[{"role": "user", "content": prompt}],
-        stream=True
+        stream=True,
+        reasoning_effort="none"
     )
     
     for chunk in stream:
@@ -543,8 +553,9 @@ class ConversationalRAG:
         
         # Generate with history
         response = llm.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=self.history
+            model="gpt-6-luna",
+            messages=self.history,
+            reasoning_effort="none"
         )
         
         # Add response to history
@@ -592,7 +603,7 @@ verified_answer = generate(verification_prompt, context)
 ## Practice Exercises
 
 1. **Experiment with prompts**: Try different prompt structures and see how they affect responses
-2. **Compare models**: Use GPT-3.5 and Claude with the same RAG system
+2. **Compare models**: Use GPT-6 Luna and Claude with the same RAG system
 3. **Test edge cases**: What happens when context doesn't contain the answer?
 4. **Build conversational RAG**: Implement multi-turn conversations with context
 

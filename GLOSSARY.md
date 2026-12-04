@@ -22,7 +22,7 @@ Open-source vector database designed for AI applications. Easy to use, runs loca
 Metric for measuring how similar two vectors are. Range: -1 (opposite) to 1 (identical). Commonly used in RAG retrieval.
 
 **Context Window**  
-Maximum number of tokens an LLM can process at once (input + output). GPT-3.5: 16K, GPT-4: 128K, Claude 3: 200K.
+Maximum number of tokens an LLM can process at once (input + output). GPT-6 Luna: 1,050,000; Claude Opus 5.5: 1M.
 
 **Cross-Encoder**  
 Model that scores query-document pairs directly for re-ranking. More accurate but slower than embeddings.
@@ -52,7 +52,7 @@ Training a model on specific data to specialize it. Alternative to RAG but more 
 The "G" in RAG. Using an LLM to create text based on retrieved context.
 
 **GPT**  
-Generative Pre-trained Transformer. Family of LLMs by OpenAI (GPT-3.5, GPT-4).
+Generative Pre-trained Transformer. Family of LLMs by OpenAI (e.g., GPT-6.2 Astra, GPT-6 Luna).
 
 ## H
 
@@ -87,7 +87,7 @@ Finding the K most similar items. In RAG: finding K most relevant document chunk
 ## L
 
 **LLM (Large Language Model)**  
-Neural network trained on massive text to understand and generate language. Examples: GPT-4, Claude, Llama.
+Neural network trained on massive text to understand and generate language. Examples: GPT, Claude, Llama.
 
 ## M
 
@@ -198,16 +198,16 @@ Finding similar vectors using distance/similarity metrics. Core of RAG retrieval
 - Chunk size: 500-1000 characters
 - Chunk overlap: 50-200 characters
 - Top-K retrieval: 3-5 chunks
-- Temperature: 0.3-0.7
+- Temperature: 0.3-0.7 (only on models that support setting it)
 - Embedding dimensions: 384-1536
 
 ### Model Comparison
 | Model Type | Speed | Quality | Cost |
 |-----------|-------|---------|------|
-| GPT-3.5 | Fast | Good | Low |
-| GPT-4 | Slow | Excellent | High |
-| Claude 3 Haiku | Fast | Good | Low |
-| Claude 3 Opus | Slow | Excellent | High |
+| GPT-6 Luna | Fast | Good | Low |
+| GPT-6.2 Astra | Slow | Excellent | High |
+| Claude Haiku 5.5 | Fast | Good | Low |
+| Claude Opus 5.5 | Slow | Excellent | High |
 | Llama 3 (local) | Fast* | Good | Free** |
 
 *Depends on hardware  

@@ -13,8 +13,8 @@ class Generator:
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model: str = "gpt-3.5-turbo",
-        temperature: float = 0.7,
+        model: Optional[str] = None,
+        temperature: Optional[float] = None,
         max_tokens: int = 500
     ):
         """
@@ -22,8 +22,9 @@ class Generator:
 
         Args:
             api_key: OpenAI API key (or set OPENAI_API_KEY env var)
-            model: Model name (gpt-3.5-turbo, gpt-4, etc.)
-            temperature: Randomness (0=deterministic, 1=creative)
+            model: Model name (defaults to OPENAI_MODEL env var, or gpt-6-luna)
+            temperature: Randomness (0=deterministic, 1=creative). Only sent
+                         if set, since not every model accepts it
             max_tokens: Maximum response length
         """
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
@@ -31,7 +32,7 @@ class Generator:
             raise ValueError("OpenAI API key required")
 
         self.client = OpenAI(api_key=self.api_key)
-        self.model = model
+        self.model = model or os.getenv("OPENAI_MODEL", "gpt-6-luna")
         self.temperature = temperature
         self.max_tokens = max_tokens
 
@@ -61,11 +62,28 @@ class Generator:
 
         messages.append({"role": "user", "content": prompt})
 
+        return self._complete(messages, temperature, max_tokens)
+
+    def _complete(
+        self,
+        messages: List[Dict[str, str]],
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None
+    ) -> str:
+        """Send messages to the Chat Completions API"""
+        if temperature is None:
+            temperature = self.temperature
+
+        options = {}
+        if temperature is not None:
+            options["temperature"] = temperature
+
         response = self.client.chat.completions.create(
             model=self.model,
             messages=messages,
-            temperature=temperature or self.temperature,
-            max_tokens=max_tokens or self.max_tokens
+            reasoning_effort="none",
+            max_completion_tokens=max_tokens or self.max_tokens,
+            **options
         )
 
         return response.choices[0].message.content
@@ -125,14 +143,7 @@ Answer:"""
         Returns:
             Generated response
         """
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            temperature=temperature or self.temperature,
-            max_tokens=self.max_tokens
-        )
-
-        return response.choices[0].message.content
+        return self._complete(messages, temperature)
 
 
 class PromptTemplate:
